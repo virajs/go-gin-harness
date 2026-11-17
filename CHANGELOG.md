@@ -6,6 +6,35 @@ All notable changes to this plugin are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-11-18
+
+### Changed
+
+- **`architect-review` return shape (breaking for direct `Workflow` callers)** — returns only
+  `real`, `noise`, a new `totals` object (`findings`/`real`/`noise`/`critical`/`high`) and
+  `lensSummaries` (`[{ lens, summary }]`). Removed `reviews`, `allFindings` and `verified`,
+  which each carried another full copy of every finding into the main agent's context. The
+  bundled `/architect-review` command and `run-impl-loop` skill only use `real`/`noise` and are
+  unaffected.
+- **`architect-review` lenses read only their own rules** — `fullstack` reads
+  `backend/api-design.md` + `backend/result-and-errors.md`; `security` reads `security.md` +
+  `backend/tenancy.md`; `backend` still reads all of `.claude/rules/**`. Matches each agent's
+  own definition and cuts ~28k tokens of rule reading per narrow lens. Custom rule files a
+  repo added are now read only by the `backend` lens.
+- **Sonnet for mechanical stages** — `docs-standards-sync` audit agents, `exec-plan-build`
+  recon agents (`Explore`), and the `eval-runner` agent now run on Sonnet. Planning, review
+  and validation stay on the session model / Opus.
+- **Compact JSON in workflow prompts** — findings, recon, deviations and issues are passed
+  as `JSON.stringify(x)` instead of indented JSON.
+
+### Fixed
+
+- **`architect-review` findings had no lens attribution** — `_lens` was read but never set,
+  so every finding carried `_lens: undefined`. Each lens's result is now stamped with its key.
+- **`impl-build` revalidator ran without context** — its prompt said "deviations as above",
+  which a fresh subagent can't see. It now receives the reported deviations (including those
+  added by fix attempts), the previous pass's issues, and the stale-plan guidance explicitly.
+
 ## [0.6.0] — 2026-07-11
 
 ### Added

@@ -129,7 +129,7 @@ Confirm every planned file/symbol exists with the right signature, all rules are
   govulncheck ./... — no new findings
 The plan may be stale: where the implementation reconciles to real code and the implementer REPORTED the deviation, that is acceptable — judge against intent + reality, not stale text. FAIL unreported deviations, locked-decision changes, or scope creep.
 Reported deviations to account for:
-${JSON.stringify(deviations, null, 2)}
+${JSON.stringify(deviations)}
 Report only — do not edit.`,
   { agentType: 'go-gin-harness:validator', label: 'validate', phase: 'Validate', schema: VERDICT_SCHEMA },
 )
@@ -140,7 +140,7 @@ while (verdict && verdict.pass !== true && fixAttempts < maxFixes) {
   log(`Validation failed — fix attempt ${fixAttempts}/${maxFixes} (${verdict.issues.length} issue(s))`)
   const fix = await agent(
     `The validator rejected the implementation of "${focus}". Fix EXACTLY these issues and rebuild — no unrelated changes:
-${JSON.stringify(verdict.issues, null, 2)}
+${JSON.stringify(verdict.issues)}
 Plan: \`${planPath}\`. ${BUILD_CMDS}
 ${ADAPT}`,
     { agentType: 'go-gin-harness:implementer', label: `fix-${fixAttempts}`, phase: 'Validate', schema: IMPL_SCHEMA },
@@ -156,8 +156,17 @@ ${ADAPT}`,
       validated: false, tests: null,
     }
   }
+  // Each agent() call is a fresh subagent with no shared history, so "as above" referred to
+  // nothing — the revalidator ran blind to the deviations the first validator was given.
+  // Pass them explicitly; this call gates the fix loop.
   verdict = await agent(
-    `Re-validate "${focus}" against the plan at \`${planPath}\` and the rules (accounting for reported deviations as above). Report only.`,
+    `Re-validate "${focus}" against the plan at \`${planPath}\` and the rules in .claude/rules/**.
+The plan may be stale: where the implementation reconciles to real code and the deviation was REPORTED, that is acceptable — judge against intent + reality, not stale plan text. FAIL unreported deviations, locked-decision changes, or scope creep.
+Reported deviations to account for:
+${JSON.stringify(deviations)}
+Issues from the previous validation pass, which the last fix attempt was asked to resolve:
+${JSON.stringify(verdict.issues)}
+Report only — do not edit.`,
     { agentType: 'go-gin-harness:validator', label: `revalidate-${fixAttempts}`, phase: 'Validate', schema: VERDICT_SCHEMA },
   )
 }

@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Go Version](https://img.shields.io/badge/Go-1.24%2B-blue.svg)](https://go.dev/)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-Plugin-purple.svg)](https://docs.claude.com/en/docs/claude-code/overview)
-[![Version](https://img.shields.io/badge/version-0.5.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.0-green.svg)](CHANGELOG.md)
 
 Production-grade Claude Code harness for **Go / Gin HTTP APIs**, packaged as a plugin so
 the operating model travels across projects.
@@ -77,7 +77,7 @@ Verify:
 
 ```bash
 claude plugin list
-# expect: go-gin-harness    0.5.0    enabled    go-gin-harness
+# expect: go-gin-harness    0.7.0    enabled    go-gin-harness
 ```
 
 Update later when the plugin changes:
@@ -90,7 +90,7 @@ claude plugin update go-gin-harness
 **Pin to a specific version** (recommended for production teams):
 
 ```bash
-claude plugin install go-gin-harness@go-gin-harness@v0.5.0
+claude plugin install go-gin-harness@go-gin-harness@v0.7.0
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.

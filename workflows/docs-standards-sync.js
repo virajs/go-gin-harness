@@ -70,7 +70,9 @@ Method:
 
 Default to NOT reporting if you can't prove drift. Quote the actual code (file:line) for every reported drift.
 Report only — do not edit the doc or the code.`,
-      { label: `audit:${doc}`, phase: 'Audit', schema: DRIFT_SCHEMA }
+      // Sonnet: mechanical claim-vs-code diffing, schema-bounded, propose-only output
+      // that a human reviews. 15 of these run in parallel — the harness's largest fan-out.
+      { label: `audit:${doc}`, phase: 'Audit', model: 'sonnet', schema: DRIFT_SCHEMA }
     )
   )
 )

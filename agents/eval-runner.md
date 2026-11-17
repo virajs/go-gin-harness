@@ -1,6 +1,7 @@
 ---
 name: eval-runner
 description: Runs LLM evals against the current build — fans a dataset through the running API, grades each case, reports a scorecard with delta vs. baseline. Use when validating an LLM feature change or running scheduled regression evals. Skip if the product doesn't use LLMs.
+model: sonnet
 tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 skills:
   - run-evals

@@ -88,7 +88,10 @@ Find:
 4. Risks — places where a naive implementation would violate a rule or break something.
 
 Do NOT propose a design or write the plan. You are the eyes; the planner is the mind.`,
-      { agentType: 'Explore', label: `recon:${area}`, phase: 'Recon', schema: RECON_SCHEMA }
+      // Sonnet: read-only citation gathering against a tight schema — "the eyes, not the
+      // mind" (see the prompt above). Set per-call because Explore is a built-in agent type
+      // with no frontmatter to pin. The planner (Opus) does the synthesis.
+      { agentType: 'Explore', label: `recon:${area}`, phase: 'Recon', model: 'sonnet', schema: RECON_SCHEMA }
     )
   )
 )
@@ -101,7 +104,7 @@ Request: ${request}
 Output to: ${outputPath}
 
 Reconnaissance from the recon phase (use this as ground truth, not a sketch — cite file:line from these findings):
-${JSON.stringify(recon, null, 2)}
+${JSON.stringify(recon)}
 
 Method: read docs/projectStandards/implementation-plan-format.md before drafting. Follow the house style exactly:
 - Goal in one sentence with bold ONLY/NEVER scope boundary
@@ -153,7 +156,7 @@ if (reviewed && reviewed.pass !== true && Array.isArray(reviewed.issues) && revi
     `Revise the plan at ${outputPath} to address ALL of these issues. Keep the plan structure; do not start from scratch. Surface any issue you couldn't fix as a comment in the OPEN QUESTIONS table.
 
 Issues:
-${JSON.stringify(reviewed.issues, null, 2)}`,
+${JSON.stringify(reviewed.issues)}`,
     { agentType: 'go-gin-harness:exec-planner', label: 'revise', phase: 'Finalize' }
   )
 }
