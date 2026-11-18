@@ -104,6 +104,9 @@ Main flows:
 
 ## Conventions
 
+- **This file lives at `.claude/CLAUDE.md`, not the repo root.** The repo root is the plugin
+  root, and `claude plugin validate --strict` fails on a root `CLAUDE.md` because plugins
+  don't load it.
 - **Frontmatter**: quote `argument-hint` values that start with `"` or `[`. Unquoted, YAML
   misparses them and the file loads with empty metadata; `--strict` validation catches this.
 - **CHANGELOG.md** follows Keep a Changelog. Add entries under `## [Unreleased]` as you go.

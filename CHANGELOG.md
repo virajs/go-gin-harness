@@ -6,6 +6,8 @@ All notable changes to this plugin are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-11-18
+
 ### Added
 
 - **`/verify-ticket` command + `ticket-verify` workflow** — checks that a ticket was
