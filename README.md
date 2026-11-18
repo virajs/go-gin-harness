@@ -31,8 +31,8 @@ The plugin ships:
 - **10 specialized agents** (architect-backend, architect-fullstack, implementer,
   validator, testing-expert, rca-investigator, security-auditor-backend,
   findings-verifier, eval-runner, exec-planner)
-- **5 deterministic workflows** (impl-build, architect-review, docs-standards-sync,
-  eval-run, exec-plan-build)
+- **6 deterministic workflows** (impl-build, architect-review, docs-standards-sync,
+  eval-run, exec-plan-build, ticket-verify)
 - **30 on-demand skills** (add-endpoint, sqlc-patterns, run-impl-loop, run-evals,
   security-backend, dev-worktree, …) — progressive disclosure; zero token cost until invoked
 - **A bootstrap skill** that scaffolds the per-repo governance (rules, hooks, Makefile,
@@ -99,8 +99,8 @@ After install:
 - The 10 agents are available across all projects.
 - The 30 skills are available system-wide; auto-discovered when their description
   matches.
-- The 5 workflows are available via the bundled slash commands (`/run-impl-loop`,
-  `/exec-plan`, `/architect-review`, `/run-evals`, `/docs-standards-sync`).
+- The 6 workflows are available via the bundled slash commands (`/run-impl-loop`,
+  `/exec-plan`, `/architect-review`, `/run-evals`, `/docs-standards-sync`, `/verify-ticket`).
 - A new slash command — `/bootstrap-go-gin-harness` — scaffolds the per-repo bits.
 
 ## Upgrading an existing repo
@@ -239,9 +239,11 @@ The workflow produces `docs/exec-plans/add-projects-feature.md` with:
 - File-by-file code samples with absolute paths (`internal/domain/projects/project.go`,
   `internal/app/projects/create_project.go`, etc.) — real imports, real package names.
 - Exact test list including `TestProjects_TenantIsolation_Integration_TenantACannotReadTenantB`.
-- OPEN QUESTIONS table for anything not pinnable without owner input.
+- OPEN QUESTIONS right after the goal, as multiple-choice questions (2–4 options, recommended
+  first, plus "Other") for anything not pinnable without owner input.
 
-You read the plan, the owner resolves OPEN QUESTIONS, marks it approved.
+`/exec-plan` then asks you those questions as choices, writes your answers back into the plan
+as locked decisions, and you mark it approved.
 
 ```
 /run-impl-loop docs/exec-plans/add-projects-feature.md
@@ -489,6 +491,7 @@ work."
 | `/exec-plan <topic>` | Draft an implementation plan in the house format |
 | `/run-impl-loop <plan path>` | Build an approved plan end-to-end (implement → validate → fix → test → review) |
 | `/architect-review` | Adversarial review of the current diff (backend + security lenses) |
+| `/verify-ticket <jira URL \| key \| requirement text>` | Check a ticket was implemented exactly: splits it into requirements, traces each into the exec-plan, the code and the tests, checks the code conforms to every plan item (decisions, answers, steps, files, named tests), adversarially re-checks both, and flags work the ticket never asked for. Read-only; PASS/FAIL ticket matrix + plan-conformance table |
 | `/record-adr "<title>"` | Record an Architecture Decision Record (ADR) for a non-plan / cross-cutting / mid-flight decision under `docs/decisions/` |
 | `/run-evals <suite>` | Fire an LLM eval suite against the current build (if the product uses LLMs) |
 | `/docs-standards-sync` | Detect drift between governance docs and the actual code |
@@ -503,8 +506,8 @@ work."
 ├── .claude-plugin/plugin.json
 ├── README.md                              (this file)
 ├── agents/                                (10 .md — system-wide)
-├── workflows/                             (5 .js — system-wide)
-├── commands/                              (11 slash commands — system-wide)
+├── workflows/                             (6 .js — system-wide)
+├── commands/                              (12 slash commands — system-wide)
 └── skills/
     ├── bootstrap-go-gin-harness/
     │   ├── SKILL.md
@@ -561,7 +564,7 @@ manually if you want to undo a bootstrap.
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting + hardening recommendations
 - [`LICENSE`](LICENSE) — MIT
 - `agents/` — the 10 sub-personas; each has its own purpose and tool surface
-- `workflows/` — the 5 deterministic orchestrations
+- `workflows/` — the 6 deterministic orchestrations
 - `skills/` — the 30 on-demand procedures
 - `skills/bootstrap-go-gin-harness/SKILL.md` — the bootstrap procedure
 - `skills/bootstrap-go-gin-harness/template/CLAUDE.md` — the project law installed into

@@ -22,7 +22,8 @@ agent — making judgment calls — and **delegate the mechanical stages** to wo
 Read the plan in full. Identify:
 - The scope (which files/symbols, which packages, which tests)
 - The locked decisions (D1, D2, ...) — the constraints you must honor
-- The open questions (if any) — STOP if any are blocking
+- The open questions (if any) — STOP if any **Blocking** question still has
+  `**Answer:** _pending_`; offer to ask it with `AskUserQuestion` using the plan's options
 - The exact test list (the testing-expert will implement these verbatim)
 
 If something is unclear / contradicts the actual code / depends on an unanswered open
@@ -51,6 +52,11 @@ Read every deviation the implementer reported. For each:
 - **Minor** — accept, note in the summary.
 - **Notable** — confirm the adaptation was correct; if wrong, queue a fix in the next
   `impl-build` call.
+
+**Record every accepted deviation in the plan's `## Deviations` section** (create it above
+`## Status` if missing): `| Item | Plan said | Code does | Why | Date |`, where Item is the plan
+ID it departs from (`D3`, `step-6`, `file:<path>`, `test:<name>`). `/verify-ticket` treats
+recorded deviations as accepted and anything else that differs from the plan as drift.
 - **Blocking** — should have stopped the workflow. If it ran anyway, that's a bug in
   the workflow.
 

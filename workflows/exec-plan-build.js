@@ -107,16 +107,18 @@ Reconnaissance from the recon phase (use this as ground truth, not a sketch — 
 ${JSON.stringify(recon)}
 
 Method: read docs/projectStandards/implementation-plan-format.md before drafting. Follow the house style exactly:
+- "> **Ticket:** <KEY>" line under the title if the request names a ticket (e.g. PROJ-123)
+- "> **At a glance:**" line under the title: phases · files (NEW count) · tests · open questions (blocking count)
 - Goal in one sentence with bold ONLY/NEVER scope boundary
+- OPEN QUESTIONS straight after the Goal, one multiple-choice block per question, in the format your agent definition specifies (2–4 options, recommended first, Other last, Blocking/Non-blocking, Answer: _pending_). Draft the rest of the plan on the recommended option and tag dependent sections "(assumes Q<n>=A)". Use this format even if the repo's format doc still shows an OPEN QUESTIONS table.
 - Locked decisions table (D1, D2, ... with alternative + why)
 - Ordered checklist ending in a Validate gate
-- File-by-file code samples with absolute paths and "modelled on <existing>.go:<line>" lineage
+- File-by-file code samples with absolute paths and "modelled on <existing>.go:<line>" lineage, each collapsed in <details><summary>Code</summary> … </details>
 - Exact named test list (TestX_Y_Z naming; one-line description each)
-- OPEN QUESTIONS table at the bottom for anything you cannot lock without the owner
 
 Write the plan to ${outputPath}. Return the path you wrote + a one-paragraph summary of the locked decisions and open questions.
 
-Hard rules: never invent file paths (verify each exists or mark NEW), never invent symbol signatures, never lock a decision that requires the owner's input (put in OPEN QUESTIONS).`,
+Hard rules: never invent file paths (verify each exists or mark NEW), never invent symbol signatures, never lock a decision that requires the owner's input (put it in OPEN QUESTIONS as a multiple-choice question).`,
   { agentType: 'go-gin-harness:exec-planner', label: 'draft', phase: 'Draft' },
 )
 
@@ -143,6 +145,7 @@ Check:
 5. The ONLY/NEVER scope boundary is unambiguous.
 6. No claim is unverified (every file path and symbol must exist or be marked NEW).
 7. OPEN QUESTIONS lists everything that requires owner input — better to over-flag than under.
+8. Each open question is a multiple-choice block: 2–4 real alternatives (not yes/no/maybe), the recommended one first, a one-line trade-off per option, an Other line, and a correct Blocking/Non-blocking label. Sections depending on an answer are tagged "(assumes Q<n>=…)".
 
 Default to NOT passing if you find any structural gap. Return issues sorted by severity.`,
   { agentType: 'go-gin-harness:architect-backend', label: 'review-plan', phase: 'Review', schema: REVIEW_SCHEMA }
@@ -153,7 +156,7 @@ let final = planAgent
 if (reviewed && reviewed.pass !== true && Array.isArray(reviewed.issues) && reviewed.issues.length > 0) {
   log(`Plan reviewer flagged ${reviewed.issues.length} issue(s) — revising`)
   final = await agent(
-    `Revise the plan at ${outputPath} to address ALL of these issues. Keep the plan structure; do not start from scratch. Surface any issue you couldn't fix as a comment in the OPEN QUESTIONS table.
+    `Revise the plan at ${outputPath} to address ALL of these issues. Keep the plan structure; do not start from scratch. Surface any issue you couldn't fix as a new multiple-choice question in OPEN QUESTIONS.
 
 Issues:
 ${JSON.stringify(reviewed.issues)}`,

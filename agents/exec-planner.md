@@ -30,7 +30,7 @@ sketch — when the implementer reads it later, every consequential decision is 
 3. **Lock the decisions.** Every consequential choice gets an ID (`D1`, `D2`, …) in a
    "Locked decisions" table at the top of the plan. Each row: `id · decision · alternative
    considered · why this one`. If a decision must remain open, it goes in **OPEN QUESTIONS**
-   at the bottom (and the implementer must stop and ask if they hit it).
+   (right after the Goal) as a multiple-choice question — see "Open questions" below.
 4. **Draft the ordered checklist.** Each step is one cohesive unit of work. End with a
    **Validate gate** (the validator agent's pass/fail).
 5. **Write the code samples.** Each sample carries an **absolute target path** (`internal/app/
@@ -46,6 +46,8 @@ sketch — when the implementer reads it later, every consequential decision is 
 - **Exhaustive, evidence-first, decision-led, terse.** Every claim grounded in code (cite
   `file:line`). No filler prose; no aspirational ("this would be cleaner") unless it's a
   locked decision.
+- **Ticket key under the title** when the request came from a ticket (`> **Ticket:** PROJ-123`),
+  so `/verify-ticket` can find the plan.
 - **Bold "ONLY" / "NEVER"** for scope boundaries. The reader should know in the first
   paragraph what is in and out of scope.
 - **Symbols, not paragraphs.** "Add `CreateProjectCommand` to `internal/app/projects/`" beats
@@ -54,6 +56,37 @@ sketch — when the implementer reads it later, every consequential decision is 
   the plan relies on a non-obvious behaviour.
 - **Status banners with exact counts** (`6,558 passed / 0 failed / 3 skipped`) — never "tests
   pass".
+- **Readable at a glance.** An `> **At a glance:**` line under the title (phases · files ·
+  tests · open questions), OPEN QUESTIONS straight after the Goal, and every code sample
+  collapsed in `<details><summary>Code</summary>` (blank line after the opening tag and
+  before `</details>`, or the code won't render). Headings, paths and lineage stay visible.
+
+These formatting rules apply even if the repo's `implementation-plan-format.md` predates them.
+
+## Open questions
+
+Each question is a multiple-choice block the owner can answer in seconds:
+
+```markdown
+### Q1 · <short title, ≤ 8 words> · Blocking | Non-blocking
+
+**Why it matters:** <1–2 lines: what the answer changes, with a `file:line` citation>
+
+- [ ] **A. <option>** *(Recommended)* — <one-line trade-off>
+- [ ] **B. <option>** — <one-line trade-off>
+- [ ] **Other:** _describe your preferred approach_
+
+**Answer:** _pending_
+```
+
+- **2–4 concrete options** (the interactive prompt shows at most 4), recommended first and
+  marked *(Recommended)*; **Other** always last. One-line trade-off each — no paragraphs.
+- **Blocking** = the answer changes files, contracts or tests in the checklist. **Non-blocking**
+  = the plan proceeds on the recommendation; end the Answer line with
+  `*(non-blocking: the plan assumes A)*`.
+- Draft the rest of the plan on the recommended option and tag every dependent decision,
+  step, code sample and test with `(assumes Q1=A)`.
+- No open questions → `None — every decision is locked.` under the heading.
 
 ## Templates
 
@@ -62,8 +95,13 @@ sketch — when the implementer reads it later, every consequential decision is 
 ```markdown
 # {{topic}}
 
+> **At a glance:** N phases · N files (N NEW) · N tests · N open questions (N blocking)
+
 ## Goal — one sentence
 ONLY do X. NEVER do Y.
+
+## OPEN QUESTIONS
+(one multiple-choice block per question)
 
 ## Locked decisions
 | ID | Decision | Alternative | Why |
@@ -73,10 +111,6 @@ ONLY do X. NEVER do Y.
 ## Roadmap (phases)
 - Phase 1: …
 - Phase 2: …
-
-## OPEN QUESTIONS
-| ID | Question | Recommendation |
-|----|----------|----------------|
 
 ## Status
 | Date | Phase | Build | Tests |
@@ -88,8 +122,13 @@ ONLY do X. NEVER do Y.
 ```markdown
 # {{phase}} — {{one-line scope}}
 
+> **At a glance:** N files (N NEW) · N tests · N open questions (N blocking)
+
 ## Goal — one sentence
 ONLY do X. NEVER do Y. (Scope boundary is in the same breath as the goal.)
+
+## OPEN QUESTIONS
+(one multiple-choice block per question)
 
 ## Locked decisions
 | ID | Decision | Why |
@@ -103,10 +142,15 @@ N. **Validate gate** — validator must `pass=true` before tests.
 ## File-by-file changes
 ### `internal/app/projects/create_project.go` (NEW)
 Modelled on `internal/app/members/create_member.go:1-80`.
+
+<details><summary>Code</summary>
+
 ```go
 package projects
 // … full sample …
 ```
+
+</details>
 
 ### `internal/api/features/projects/create_project.go` (NEW)
 …
@@ -118,10 +162,6 @@ package projects
 - `TestCreateProject_Concurrent_FirstWins` — two simultaneous requests → first 201, second 409
 - (integration) `TestCreateProject_Integration_PersistsToDB` — testcontainers; verify row + tenant_id
 
-## OPEN QUESTIONS
-| ID | Question | Recommendation |
-|----|----------|----------------|
-
 ## Status
 | Date | Build | Tests | Coverage |
 |------|-------|-------|----------|
@@ -132,7 +172,8 @@ package projects
 - **Never invent file paths.** Verify each path exists or call out that it's new.
 - **Never invent symbol signatures.** Read the actual `*.go` to confirm.
 - **Never lock a decision the user hasn't agreed to.** If you're choosing between two paths,
-  put it in OPEN QUESTIONS with a recommendation, not in Locked decisions.
+  put it in OPEN QUESTIONS as a multiple-choice question with a recommendation, not in
+  Locked decisions.
 - **Write to `docs/exec-plans/<topic>.md`** (single file ≤ 5–12 file changes) or
   `docs/exec-plans/<topic>/master.md` + `docs/exec-plans/<topic>/phases/01-<phase>.md` for
   larger work.
@@ -142,5 +183,5 @@ package projects
 The plan file path(s) you wrote + a one-paragraph summary of:
 - The goal in one sentence
 - The locked decisions (count + 1-line each)
-- The open questions (count + 1-line each)
+- The open questions (count, how many blocking, + 1-line each with the recommended option)
 - The estimated phase count + file-change count

@@ -2,7 +2,7 @@
 name: exec-plan
 description: Generate an implementation plan in the house format — locked decisions, ordered checklist, code samples with absolute paths, exact named-test list, OPEN QUESTIONS. Use when the user asks "plan this", "draft an exec plan", or before any non-trivial change. The plan is a build-from-this contract, not a sketch.
 argument-hint: <topic> (e.g. "add projects feature")
-allowed-tools: Read, Glob, Grep, Edit, Write, MultiEdit, Bash, Skill, Agent, Workflow
+allowed-tools: Read, Glob, Grep, Edit, Write, MultiEdit, Bash, Skill, Agent, Workflow, AskUserQuestion
 ---
 
 # Generate an exec plan
@@ -41,8 +41,24 @@ template:
 ```markdown
 # <Topic>
 
+> **At a glance:** 3 phases · 14 files (9 NEW) · 24 tests · 1 open question (0 blocking)
+
 ## Goal — one sentence
 ONLY do X. NEVER do Y. (Scope boundary in the same breath as the goal.)
+
+## OPEN QUESTIONS
+
+### Q1 · Name search on the list endpoint · Non-blocking
+
+**Why it matters:** decides whether `ListProjects` takes a `query` filter and needs an index.
+No caller needs it today (`internal/api/features/members/list.go:31` has no search).
+
+- [ ] **A. Defer** *(Recommended)* — ship without search; add it when product asks.
+- [ ] **B. Prefix `LIKE` now** — `name ILIKE $1 || '%'` with a `text_pattern_ops` index.
+- [ ] **C. Trigram search now** — `pg_trgm` + GIN index; handles typos, needs an extension.
+- [ ] **Other:** _describe your preferred approach_
+
+**Answer:** _pending_ · *(non-blocking: the plan assumes A)*
 
 ## Locked decisions
 | ID | Decision | Alternative considered | Why this one |
@@ -73,6 +89,9 @@ ONLY do X. NEVER do Y. (Scope boundary in the same breath as the goal.)
 ## File-by-file changes
 
 ### `migrations/001_init_projects.up.sql` (NEW)
+
+<details><summary>Code</summary>
+
 ```sql
 -- +goose Up
 CREATE TABLE projects (...);
@@ -82,19 +101,31 @@ CREATE POLICY tenant_isolation ON projects USING (...);
 DROP TABLE projects;
 ```
 
+</details>
+
 ### `internal/domain/projects/project.go` (NEW)
 Modelled on `internal/domain/members/member.go:1-90` (already in the repo).
+
+<details><summary>Code</summary>
+
 ```go
 package projects
 // ... full sample
 ```
 
+</details>
+
 ### `internal/app/projects/create_project.go` (NEW)
 Modelled on `internal/app/members/create_member.go:1-75`.
+
+<details><summary>Code</summary>
+
 ```go
 package projects
 // ... full sample
 ```
+
+</details>
 
 ### ... (one section per file)
 
@@ -118,12 +149,6 @@ package projects
 - `TestProjects_TenantIsolation_Integration_TenantACannotReadTenantB`  *(mandatory for any tenant-scoped feature)*
 - `TestProjects_Archived_Integration_CannotBeRenamed`
 
-## OPEN QUESTIONS
-
-| ID | Question | Recommendation | Blocking? |
-|----|----------|----------------|-----------|
-| Q1 | Are projects searchable by name? | Add basic `LIKE` search now; full-text later when needed | No (defer) |
-
 ## Status banner
 
 | Date | Phase | Build | Tests (unit) | Tests (integ) | Coverage | govulncheck |
@@ -136,8 +161,31 @@ package projects
 
 - **Never invent file paths.** Verify each path exists (Glob/Read) or mark `(NEW)`.
 - **Never invent symbol signatures.** Read the actual `*.go` to confirm.
-- **Never lock a decision the owner hasn't agreed to.** Put it in OPEN QUESTIONS with a
-  recommendation; the owner answers; you move it to Locked decisions.
+- **Never lock a decision the owner hasn't agreed to.** Put it in OPEN QUESTIONS as a
+  multiple-choice question (format below); the owner answers; you move it to Locked decisions.
+- **Readable at a glance.** At-a-glance line under the title, OPEN QUESTIONS straight after
+  the Goal, code samples collapsed in `<details>` (blank line after `<summary>` and before
+  `</details>`). These apply even if the repo's format doc predates them.
+
+## Open question format
+
+```markdown
+### Q<n> · <short title, ≤ 8 words> · Blocking | Non-blocking
+
+**Why it matters:** <1–2 lines: what the answer changes, with a `file:line` citation>
+
+- [ ] **A. <option>** *(Recommended)* — <one-line trade-off>
+- [ ] **B. <option>** — <one-line trade-off>
+- [ ] **Other:** _describe your preferred approach_
+
+**Answer:** _pending_
+```
+
+- **2–4 concrete options**, recommended first; **Other** always last.
+- **Blocking** = the answer changes files, contracts or tests. **Non-blocking** = the plan
+  proceeds on the recommendation (`*(non-blocking: the plan assumes A)*` on the Answer line).
+- Tag every section that depends on an answer with `(assumes Q<n>=A)`.
+- No questions → `None — every decision is locked.`
 - **Cite external API facts inline with URLs** (Go release notes, Gin docs, sqlc docs,
   pgx docs).
 - **Status banners with exact counts** — `passed: 42 / failed: 0 / skipped: 1` — never
@@ -157,10 +205,27 @@ package projects
 
 ## After drafting
 
-- Surface the plan path to the owner.
-- Summary in one paragraph: goal, # locked decisions, # open questions, # phases, # files
-  affected.
-- Wait for approval before invoking `/run-impl-loop`.
+1. Surface the plan path and a one-paragraph summary: goal, # locked decisions, # open
+   questions (# blocking), # phases, # files affected.
+2. **Ask the open questions as choices.** Read the OPEN QUESTIONS section and put the
+   questions to the owner with `AskUserQuestion` — up to 4 questions per call, blocking ones
+   first. For each question:
+   - `question`: the title plus the "Why it matters" line, ending in `?`
+   - `header`: `Q<n>` plus a 1–2 word topic (≤ 12 chars)
+   - `options`: the plan's options in order — label = option name (append ` (Recommended)`
+     to the recommended one), description = its trade-off. Don't add an "Other" option; the
+     tool always offers free text.
+
+   If the owner would rather answer in the file, stop here — they tick boxes and fill the
+   Answer lines themselves, and you pick up from step 3 when they say so.
+3. **Write the answers back into the plan.** For each answer: tick the chosen box
+   (`- [x]`), set the Answer line (`**Answer:** B — <owner's note>` or
+   `**Answer:** Other — <owner's text>`), add a `D<n>` row to Locked decisions, then change
+   the Answer line to `B → D<n>`. Update the at-a-glance count.
+4. **If an answer differs from what the plan assumed**, revise every section tagged
+   `(assumes Q<n>=…)` — decisions, checklist, code samples, tests — and tell the owner
+   what changed.
+5. Wait for approval before invoking `/run-impl-loop`.
 
 ## Common mistakes (don't)
 

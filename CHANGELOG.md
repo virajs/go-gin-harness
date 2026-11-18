@@ -6,6 +6,33 @@ All notable changes to this plugin are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`/verify-ticket` command + `ticket-verify` workflow** — checks that a ticket was
+  implemented exactly. Takes a Jira URL/key (fetched through a Jira/Atlassian MCP tool, the
+  Jira REST API via `JIRA_BASE_URL`/`JIRA_EMAIL`/`JIRA_API_TOKEN`, or pasted by the user) or a
+  plain-text requirement prompt. Splits the ticket into atomic requirements the owner
+  confirms, finds the exec-plan(s), then traces each requirement into the plan, the code and
+  the tests — comparing specifics (values, codes, limits, roles), not just presence. Every
+  trace is adversarially re-checked, and a parallel scope pass flags plan/code work the
+  ticket never asked for. When a plan exists, a **plan-conformance** stage also checks the
+  code against every plan item — locked decisions, answered questions, checklist steps,
+  file-by-file changes and named tests — in verified batches; differences recorded in the
+  plan's Deviations section or a linked ADR count as accepted. Read-only; returns a PASS/FAIL
+  verdict with separate ticket and plan sub-verdicts.
+- **`## Deviations` section in exec-plans** — `/run-impl-loop` now records every accepted
+  deviation in the plan, so later checks can tell an agreed change from drift.
+
+### Changed
+
+- **Exec-plan open questions are multiple-choice** — each question lists 2–4 options
+  (recommended first, plus "Other"), a one-line trade-off per option, and a Blocking /
+  Non-blocking label. `/exec-plan` asks them interactively, writes the answers back and locks
+  them as `D<n>` decisions; sections that depend on an answer are tagged `(assumes Q<n>=…)`.
+- **Exec-plans are easier to scan** — an at-a-glance line under the title, OPEN QUESTIONS
+  right after the Goal, code samples collapsed in `<details>`, and the ticket key under the
+  title when the work comes from a ticket.
+
 ## [0.7.0] — 2026-11-18
 
 ### Changed

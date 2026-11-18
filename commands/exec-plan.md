@@ -1,6 +1,6 @@
 ---
 description: Draft an implementation plan in the house format — locked decisions, ordered checklist, code samples with absolute paths, exact named-test list, OPEN QUESTIONS. The plan is a build-from-this contract, not a sketch.
-allowed-tools: Skill, Workflow, Read, Glob, Grep, Write, Bash
+allowed-tools: Skill, Workflow, Read, Glob, Grep, Edit, Write, Bash, AskUserQuestion
 argument-hint: <topic> [--isolate] (e.g. "add projects feature")
 ---
 
@@ -45,5 +45,10 @@ Workflow({
 ```
 
 Output the plan path and a one-paragraph summary: goal, locked-decision count, open-question
-count, estimated phase / file-change count. Wait for owner approval before suggesting
+count (how many blocking), estimated phase / file-change count.
+
+Then follow the `exec-plan` skill's **After drafting** steps: ask the plan's OPEN QUESTIONS
+as multiple-choice questions with `AskUserQuestion` (blocking first, recommended option
+first), write each answer back into the plan and lock it as a `D<n>` decision, and revise
+any section that assumed a different answer. Wait for owner approval before suggesting
 `/run-impl-loop`.

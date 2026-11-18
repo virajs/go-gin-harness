@@ -45,8 +45,14 @@ points back to the plan. See `docs/decisions/README.md` and the `record-adr` ski
 - **Cite external API facts inline with URLs** (Go release notes, Gin docs, pgx docs).
 - **Status banners with exact counts** (`6,558 passed / 0 failed / 3 skipped`) — never
   "tests pass".
-- **OPEN QUESTIONS** at the bottom for anything that needs owner input. The implementer
-  STOPS if they hit one of these.
+- **OPEN QUESTIONS** right after the Goal, as multiple-choice questions (format below). The
+  owner answers them before anything else; the implementer STOPS on an unanswered blocking one.
+- **Ticket key under the title** (`> **Ticket:** PROJ-123`) when the work comes from a
+  ticket — `/verify-ticket` uses it to find the plan.
+- **At-a-glance line** under the title — phases · files · tests · open questions — so a reader
+  knows the size of the plan before scrolling.
+- **Collapse code samples** in `<details>` blocks. The file heading, path and lineage stay
+  visible; the code expands on demand.
 
 ---
 
@@ -55,8 +61,14 @@ points back to the plan. See `docs/decisions/README.md` and the `record-adr` ski
 ```markdown
 # <Topic>
 
+> **At a glance:** 3 phases · 14 files (9 NEW) · 24 tests · 2 open questions (1 blocking)
+
 ## Goal — one sentence
 ONLY do X. NEVER do Y.
+
+## OPEN QUESTIONS
+
+(One block per question — see "Open question format" below.)
 
 ## Locked decisions
 
@@ -70,11 +82,6 @@ ONLY do X. NEVER do Y.
 - **Phase 1**: Domain + persistence layer (`phases/01-domain-persistence.md`)
 - **Phase 2**: App + API layer (`phases/02-app-api.md`)
 - **Phase 3**: Integration tests + docs (`phases/03-tests-docs.md`)
-
-## OPEN QUESTIONS
-
-| ID | Question | Recommendation | Blocking? |
-|----|----------|----------------|-----------|
 
 ## Status
 
@@ -90,8 +97,24 @@ ONLY do X. NEVER do Y.
 ```markdown
 # <Phase> — <one-line scope>
 
+> **At a glance:** 12 files (9 NEW) · 18 tests · 1 open question (0 blocking)
+
 ## Goal — one sentence
 ONLY do X. NEVER do Y. (Scope boundary in the same breath as the goal.)
+
+## OPEN QUESTIONS
+
+### Q1 · Name search on the list endpoint · Non-blocking
+
+**Why it matters:** decides whether `ListProjects` takes a `query` filter and needs a trigram
+index. No caller needs it today (`internal/api/features/members/list.go:31` has no search).
+
+- [ ] **A. Defer** *(Recommended)* — ship without search; add it when product asks.
+- [ ] **B. Prefix `LIKE` now** — `name ILIKE $1 || '%'` with a `text_pattern_ops` index.
+- [ ] **C. Trigram search now** — `pg_trgm` + GIN index; handles typos, needs an extension.
+- [ ] **Other:** _describe your preferred approach_
+
+**Answer:** _pending_ · *(non-blocking: the plan assumes A)*
 
 ## Locked decisions
 
@@ -122,6 +145,8 @@ ONLY do X. NEVER do Y. (Scope boundary in the same breath as the goal.)
 
 ### `migrations/001_init_projects.up.sql` (NEW)
 
+<details><summary>Code</summary>
+
 ```sql
 -- +goose Up
 CREATE TABLE projects (
@@ -143,14 +168,20 @@ CREATE POLICY tenant_isolation ON projects
 DROP TABLE projects;
 ```
 
+</details>
+
 ### `internal/domain/projects/project.go` (NEW)
 
 Modelled on `internal/domain/members/member.go:1-90` (already in the repo).
+
+<details><summary>Code</summary>
 
 ```go
 package projects
 // ... full code sample, real imports, plausible types — the implementer copies this
 ```
+
+</details>
 
 ### ... (one section per file change)
 
@@ -180,11 +211,12 @@ package projects
 - `TestProjects_Archived_Integration_CannotBeRenamed`
 - `TestProjects_Concurrent_FirstWinsReturns409` — optimistic concurrency
 
-## OPEN QUESTIONS
+## Deviations
 
-| ID | Question | Recommendation | Blocking? |
-|----|----------|----------------|-----------|
-| Q1 | Should we support `LIKE` search on name? | Defer until product needs it | No |
+(Filled during `/run-impl-loop` — one row per accepted difference between this plan and the code.)
+
+| Item | Plan said | Code does | Why | Date |
+|------|-----------|-----------|-----|------|
 
 ## Status
 
@@ -222,6 +254,40 @@ Anything where the answer materially changes the design AND the owner hasn't dec
 
 A locked decision needs a **why** that survives scrutiny; if you can't articulate it,
 it's not locked yet — put it in OPEN QUESTIONS.
+
+### Open question format
+
+Every question is a multiple-choice block the owner can answer in seconds — by ticking a
+box in the file, or by picking an option when `/exec-plan` asks interactively.
+
+```markdown
+### Q1 · <short title, ≤ 8 words> · Blocking | Non-blocking
+
+**Why it matters:** <1–2 lines: what the answer changes, with a `file:line` citation>
+
+- [ ] **A. <option>** *(Recommended)* — <one-line trade-off>
+- [ ] **B. <option>** — <one-line trade-off>
+- [ ] **Other:** _describe your preferred approach_
+
+**Answer:** _pending_
+```
+
+Rules:
+- **2–4 concrete options**, recommended option first and marked *(Recommended)*. Options
+  are real alternatives, not "yes / no / maybe". **Other** is always the last line.
+- **One-line trade-off per option** — what you gain and what it costs. No paragraphs.
+- **Blocking** = the answer changes files, contracts or tests in the checklist; the
+  implementer STOPS until it's answered. **Non-blocking** = the plan proceeds on the
+  recommended option; append `*(non-blocking: the plan assumes A)*` to the Answer line.
+- **Tag dependent sections.** Any decision, checklist step, code sample or test that relies
+  on an answer carries `(assumes Q1=A)`, so a different answer is easy to trace.
+- **No open questions?** Write `None — every decision is locked.` under the heading.
+
+**Answering.** Tick the chosen box (`- [x]`) and fill the Answer line — e.g.
+`**Answer:** B — <owner's note, if any>`, or `**Answer:** Other — <the owner's approach>`.
+Then move the decision to **Locked decisions** as a new `D<n>` row and change the Answer
+line to `B → D7`. If the answer differs from the option the plan assumed, revise every
+section tagged `(assumes Q<n>=…)` before the plan is approved.
 
 ---
 
